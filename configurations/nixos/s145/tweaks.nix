@@ -7,6 +7,7 @@
   services = {
     openssh.enable = true;
     flatpak.enable = false;
+    usbmuxd.enable = false;
   };
 
   # =========================================================================
