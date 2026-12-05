@@ -120,12 +120,12 @@ in
         {
           key = "t";
           desc = "Test";
-          cmd = "foot -e nix flake check ${config.home.homeDirectory}/nixos";
+          cmd = "foot -e nix flake check ${config.home.homeDirectory}/nix";
         }
         {
           key = "r";
           desc = "Rebuild";
-          cmd = "foot -e bash -c 'nh os switch ${config.home.homeDirectory}/nixos -H s145 && nh home switch ${config.home.homeDirectory}/nixos -c parrvx@s145'";
+          cmd = "foot -e bash -c 'nh os switch ${config.home.homeDirectory}/nix -H s145 && nh home switch ${config.home.homeDirectory}/nix -c parrvx@s145'";
         }
         {
           key = "c";

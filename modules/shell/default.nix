@@ -9,7 +9,6 @@ pkgs.mkShell {
     ++ (with pkgs; [
       nixfmt
       curl
-      nh
       yazi
       lazygit
       carapace
@@ -19,17 +18,17 @@ pkgs.mkShell {
 
   # Inicialização do shell (substitui programs.bash e integrações do Home Manager)
   shellHook = ''
-    export EDITOR = "hx"
-    export VISUAL = "hx"
-    export NH_FLAKE = "$HOME/nixos"
-    export FLAKE = "$HOME/nixos"
+    export EDITOR="hx"
+    export VISUAL="hx"
+    export NH_FLAKE="$HOME/nix"
+    export FLAKE="$HOME/nix"
     # Aliases
     alias l="ls -la"
     alias lg="lazygit"
     alias ..="cd .."
     alias ...="cd ../.."
-    alias rb="nh os switch ~/nixos -H s145 && nh home switch ~/nixos -c parrvx@s145"
-    alias nfmt="cd ~/nixos && nix fmt && nix flake check && git add ."
+    alias rb="nh os switch ~/nix -H s145 && nh home switch ~/nix -c parrvx@s145"
+    alias nfmt="cd ~/nix && nix fmt && nix flake check && git add ."
     alias z="zoxide"
 
     # Função yazi (y)

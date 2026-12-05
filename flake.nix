@@ -26,9 +26,13 @@
 
       packages.${system} = myPkgs;
 
-      # Importa o shell.nix puro passando pkgs e myPkgs
-      devShells.${system}.default = import ./modules/shell {
-        inherit pkgs myPkgs;
+      devShells.${system} = {
+        default = import ./modules/shell {
+          inherit pkgs myPkgs;
+        };
+        python = import ./modules/shell/python.nix {
+          inherit pkgs myPkgs;
+        };
       };
 
       nixosConfigurations.s145 = nixpkgs.lib.nixosSystem {

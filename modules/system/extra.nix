@@ -29,5 +29,6 @@
     slurp
     wl-clipboard
     libnotify
+    nh
   ];
 }
