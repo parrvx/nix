@@ -1,8 +1,11 @@
 { pkgs, ... }:
 {
+  imports = [
+    ../home/wm/river/system.nix
+  ];
+
   nixpkgs.config.allowUnfree = true;
 
-  programs.river-classic.enable = true;
   security.rtkit.enable = true;
 
   services.pipewire = {
@@ -17,18 +20,9 @@
     enableBashIntegration = true;
   };
 
-  fonts.packages = with pkgs; [
-    nerd-fonts.jetbrains-mono
-  ];
-
   environment.systemPackages = with pkgs; [
-    pulsemixer
-    brightnessctl
-    playerctl
-    grim
-    slurp
-    wl-clipboard
     libnotify
     nh
+    bottom
   ];
 }

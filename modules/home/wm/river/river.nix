@@ -70,7 +70,7 @@ in
       # 5. KEYBINDINGS
       # =========================================================================
       riverctl map normal $mod X spawn fuzzel
-      riverctl map normal $mod W spawn firefox
+      riverctl map normal $mod W spawn chromium
       riverctl map normal $mod+Shift S spawn 'grim -g "$(slurp)" - | wl-copy'
       riverctl map normal $mod+Shift R spawn '~/.config/river/init'
       riverctl map normal $mod+Alt = spawn 'pulsemixer --change-volume +5'
