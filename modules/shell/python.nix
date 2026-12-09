@@ -1,15 +1,13 @@
-{
-  pkgs ? import <nixpkgs> { },
-  ...
-}:
+{ pkgs }:
 let
   baseShell = import ./default.nix { inherit pkgs; };
 in
 baseShell.overrideAttrs (old: {
-  nativeBuildInputs =
-    (old.nativeBuildInputs or [ ])
+  packages =
+    (old.packages or [ ])
     ++ (with pkgs; [
       typst
+      pyright # Carregado sob demanda apenas neste ambiente
       (python3.withPackages (
         ps: with ps; [
           polars
@@ -20,6 +18,6 @@ baseShell.overrideAttrs (old: {
 
   shellHook = ''
     ${old.shellHook}
-    echo "-> Complemento Python & Typst ativo!"
+    echo "-> Complemento Python, Pyright & Typst ativo!"
   '';
 })

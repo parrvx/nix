@@ -1,7 +1,11 @@
-{
-  pkgs ? import <nixpkgs> { },
-  ...
-}:
+{ pkgs }:
+let
+  shellInit = pkgs.runCommand "devshell-init.sh" { } ''
+    ${pkgs.zoxide}/bin/zoxide init bash > $out
+    ${pkgs.carapace}/bin/carapace _carapace bash >> $out
+    ${pkgs.fzf}/bin/fzf --bash >> $out
+  '';
+in
 pkgs.mkShell {
   packages = with pkgs; [
     nixfmt
@@ -16,14 +20,12 @@ pkgs.mkShell {
   shellHook = ''
     export EDITOR="hx"
     export VISUAL="hx"
-    export NH_FLAKE="$HOME/nix"
-    export FLAKE="$HOME/nix"
 
     alias l="ls -la"
     alias lg="lazygit"
     alias ..="cd .."
     alias ...="cd ../.."
-    alias rb="nh os switch ~/nix -H s145 && nh home switch ~/nix -c parrvx@s145"
+    alias rb="nh os switch && nh home switch"
     alias nfmt="cd ~/nix && nix fmt && nix flake check && git add ."
     alias z="zoxide"
 
@@ -36,10 +38,7 @@ pkgs.mkShell {
       command rm -f -- "$tmp"
     }
 
-    eval "$(zoxide init bash)"
-    eval "$(carapace _carapace bash)"
-    eval "$(fzf --bash)"
-
+    source ${shellInit}
     echo "Ambiente de desenvolvimento Nix carregado!"
   '';
 }

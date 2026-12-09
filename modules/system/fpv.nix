@@ -1,13 +1,16 @@
-{ config, pkgs, ... }:
-
+{ pkgs, ... }:
 {
-  programs.steam.enable = true;
+  specialisation.fpv.configuration = {
+    system.nixos.tags = [ "fpv" ];
 
-  environment.systemPackages = with pkgs; [
-    espeak-ng # Necessário para narração de voz dentro do simulador
-    unzip
-  ];
+    programs.steam.enable = true;
 
-  hardware.uinput.enable = true;
-  services.udev.packages = [ pkgs.game-devices-udev-rules ];
+    environment.systemPackages = with pkgs; [
+      espeak-ng # Narração de voz dentro do simulador
+      unzip
+    ];
+
+    hardware.uinput.enable = true;
+    services.udev.packages = [ pkgs.game-devices-udev-rules ];
+  };
 }

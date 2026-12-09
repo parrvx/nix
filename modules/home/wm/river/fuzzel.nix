@@ -7,7 +7,7 @@
 
         font = "JetBrainsMono Nerd Font:size=20";
 
-        terminal = "foot";
+        terminal = "footclient";
         layer = "overlay";
 
         horizontal-pad = 10;

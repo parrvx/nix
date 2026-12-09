@@ -1,4 +1,3 @@
-# Helix configuration managed using Nix
 {
   pkgs,
   lib ? pkgs.lib,
@@ -7,17 +6,16 @@
 let
   tomlFormat = pkgs.formats.toml { };
 
-  # 1. TOML configurations generated natively by Nix
   configToml = tomlFormat.generate "config.toml" {
     theme = "ayu_evolve";
     editor = {
       line-number = "relative";
       scrolloff = 7;
       mouse = false;
-      idle-timeout = 50;
+      idle-timeout = 250;
       auto-completion = true;
       search.smart-case = false;
-      completion-trigger-len = 1;
+      completion-trigger-len = 2;
       soft-wrap.enable = true;
       cursor-shape = {
         insert = "block";
@@ -33,12 +31,8 @@ let
 
   languagesToml = tomlFormat.generate "languages.toml" {
     language-server = {
-      markdown-oxide = {
-        command = "markdown-oxide";
-      };
-      nil = {
-        command = "nil";
-      };
+      markdown-oxide.command = "markdown-oxide";
+      nil.command = "nil";
       pyright = {
         command = "pyright-langserver";
         args = [ "--stdio" ];
@@ -56,19 +50,18 @@ let
       }
       {
         name = "python";
+        # Usará o pyright apenas quando você estiver dentro do devShell python
         language-servers = [ "pyright" ];
       }
     ];
   };
 
-  # 2. XDG_CONFIG_HOME structure generated in the Nix Store
   helixConfigDir = pkgs.runCommand "helix-config-dir" { } ''
     mkdir -p $out/helix
     cp ${configToml} $out/helix/config.toml
     cp ${languagesToml} $out/helix/languages.toml
   '';
 
-  # 3. Wrapper extending PATH with LSPs
   helixWithConfig = pkgs.symlinkJoin {
     name = "helix-configured";
     paths = [ pkgs.helix ];
@@ -82,7 +75,6 @@ let
             [
               markdown-oxide
               nil
-              pyright
             ]
           )
         }

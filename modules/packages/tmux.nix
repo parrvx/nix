@@ -5,42 +5,68 @@
   ...
 }:
 let
-  # 1. Bash init script exclusivo para sessões dentro do mytmux
+  # Shared binary path for all tools used inside Tmux sessions and popups
+  tmuxToolsPath = lib.makeBinPath (
+    with pkgs;
+    [
+      fzf
+      fd
+      bat
+      ripgrep
+      zoxide
+      wl-clipboard
+      gawk
+    ]
+  );
+
+  # Pre-generate shell integration scripts in the Nix Store to avoid subshell overhead per pane
+  fzfInit = pkgs.runCommand "fzf-bash-init.sh" { } ''
+    ${pkgs.fzf}/bin/fzf --bash > $out
+  '';
+
+  zoxideInit = pkgs.runCommand "zoxide-bash-init.sh" { } ''
+    ${pkgs.zoxide}/bin/zoxide init bash > $out
+  '';
+
+  # 1. Custom Bash initialization script exclusively for sessions inside mytmux
   tmuxBashRc = pkgs.writeText "tmux-bashrc" ''
-    # Carrega o /etc/bashrc e ~/.bashrc do sistema se existirem
+    # Source system and user bashrc files if they exist
     [ -f /etc/bashrc ] && source /etc/bashrc
     [ -f ~/.bashrc ] && source ~/.bashrc
 
-    # Tema Matrix (#13f507) e previews ricos para o FZF
+    # Prepend wrapper tools AFTER sourcing bashrc files so PATH is never overwritten
+    export PATH="${tmuxToolsPath}:$PATH"
+
+    # Matrix theme (#13f507) and rich previews for FZF
     export FZF_DEFAULT_OPTS=" \
       --height 45% --layout=reverse --border rounded \
       --color=bg+:#1c1b22,bg:#000000,spinner:#13f507,hl:#13f507 \
       --color=fg:#ffffff,header:#13f507,info:#13f507,pointer:#13f507 \
       --color=marker:#13f507,fg+:#ffffff,prompt:#13f507,hl+:#13f507"
 
-    # Busca de arquivos (Ctrl+T) usando fd + preview com bat
+    # File search (Ctrl+T) using fd + preview with bat
     export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow --exclude .git"
     export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
     export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always --line-range :300 {} 2>/dev/null || cat {}'"
 
-    # Busca de pastas (Alt+C) usando fd + preview de árvore
+    # Directory search (Alt+C) using fd + directory listing preview
     export FZF_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
     export FZF_ALT_C_OPTS="--preview 'ls -la --color=always {}'"
 
-    # Busca de histórico (Ctrl+R)
+    # History search (Ctrl+R)
     export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window down:3:hidden:wrap --bind '?:toggle-preview'"
 
-    # Ativa keybindings do fzf (Ctrl+R, Ctrl+T, Alt+C) e zoxide
-    eval "$(fzf --bash)"
-    eval "$(zoxide init bash)"
+    # Load pre-compiled fzf keybindings and zoxide initialization
+    source ${fzfInit}
+    source ${zoxideInit}
 
-    # Atalhos úteis do dia a dia
+    # Everyday aliases
     alias l="ls -la --color=auto"
     alias ..="cd .."
     alias ...="cd ../.."
   '';
 
-  # 2. Script fzf para trocar sessões/janelas dentro do tmux (Prefix + s)
+  # 2. FZF session/window switcher script inside Tmux (Prefix + f)
   tmuxSessionizer = pkgs.writeShellScriptBin "tmux-fzf-switch" ''
     TARGET=$(tmux list-windows -a -F "#{session_name}:#{window_index} - #{window_name} (#{pane_current_path})" \
       | fzf --reverse --border rounded --prompt="  Tmux Switch: " \
@@ -57,7 +83,10 @@ let
     set -g default-terminal "xterm-256color"
     set -ga terminal-overrides ",xterm-256color:Tc"
 
-    # Visual Matrix (#13f507)
+    # Ensure Tmux server and popup commands inherit the wrapped tool paths
+    set-environment -g PATH "${tmuxToolsPath}:/run/current-system/sw/bin:/etc/profiles/per-user/$USER/bin"
+
+    # Matrix visual theme (#13f507)
     set -g status-position top
     set -g status-style "bg=#000000,fg=#13f507"
     set -g status-left " #[bold]#[fg=#13f507] #S  "
@@ -69,36 +98,36 @@ let
     set -g pane-border-style "fg=#1c1b22"
     set -g pane-active-border-style "fg=#13f507"
 
-    # Usabilidade & Navegação
+    # Usability & RAM efficiency
     set -g mouse on
     set -g mode-keys vi
     set -g base-index 1
     setw -g pane-base-index 1
     set -g renumber-windows on
-    set -g history-limit 50000
+    set -g history-limit 5000
     set -s escape-time 0
     set -g clock-mode-style 24
 
-    # Splits intuitivos mantendo o diretório atual
+    # Intuitive splits preserving the current working directory
     bind | split-window -h -c "#{pane_current_path}"
     bind - split-window -v -c "#{pane_current_path}"
     bind c new-window -c "#{pane_current_path}"
 
-    # Navegação entre painéis estilo Vim (Prefix + h/j/k/l)
+    # Vim-style pane navigation (Prefix + h/j/k/l)
     bind h select-pane -L
     bind j select-pane -D
     bind k select-pane -U
     bind l select-pane -R
 
-    # Seletor rápido de sessões/janelas com FZF (Prefix + f)
+    # Quick session/window switcher with FZF (Prefix + f)
     bind f display-popup -E -w 70% -h 50% "${tmuxSessionizer}/bin/tmux-fzf-switch"
 
-    # Cópia estilo Vi integrada com Wayland (wl-copy)
+    # Vi-style copy mode integrated with Wayland clipboard (wl-copy)
     bind -T copy-mode-vi v send-keys -X begin-selection
     bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "wl-copy"
   '';
 
-  # 4. Wrapper injetando o tmux.conf e as ferramentas no PATH
+  # 4. Wrapper injecting tmux.conf and tools into PATH
   tmuxWithConfig = pkgs.symlinkJoin {
     name = "tmux-configured";
     paths = [ pkgs.tmux ];
@@ -106,20 +135,7 @@ let
     postBuild = ''
       wrapProgram $out/bin/tmux \
         --add-flags "-f ${tmuxConf}" \
-        --prefix PATH : ${
-          lib.makeBinPath (
-            with pkgs;
-            [
-              fzf
-              fd
-              bat
-              ripgrep
-              zoxide
-              wl-clipboard
-              gawk
-            ]
-          )
-        }
+        --prefix PATH : ${tmuxToolsPath}
     '';
   };
 in

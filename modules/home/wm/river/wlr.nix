@@ -2,13 +2,17 @@
   pkgs,
   lib,
   config,
+  myPkgs,
   ...
 }:
 let
+  footclient = "${pkgs.foot}/bin/footclient";
+  mytmux = lib.getExe myPkgs.mytmux;
+
   mkMenu =
-    menu:
+    name: menu:
     let
-      configFile = pkgs.writeText "config.yaml" (
+      configFile = pkgs.writeText "wlr-which-key-${name}.yaml" (
         lib.generators.toYAML { } {
           anchor = "center";
           background = "#000000";
@@ -23,40 +27,29 @@ let
         }
       );
     in
-    pkgs.writeShellScriptBin "my-menu" ''
-      exec ${lib.getExe pkgs.wlr-which-key} ${configFile}
-    '';
+    "${lib.getExe pkgs.wlr-which-key} ${configFile}";
 in
 {
   wayland.windowManager.river.settings.map.normal = [
     (
-      "Super D spawn "
-      + lib.getExe (mkMenu [
-        {
-          key = "g";
-          desc = "Gaming (Lutris)";
-          cmd = "lutris";
-        }
-        {
-          key = "o";
-          desc = "Libreoffice";
-          cmd = "libreoffice";
-        }
+      "Super D spawn '"
+      + mkMenu "apps" [
         {
           key = "t";
           desc = "Terminal (tmux)";
-          cmd = "foot tmux new-session -A -s main";
+          cmd = "${footclient} ${mytmux} new-session -A -s main";
         }
         {
           key = "m";
           desc = "Matrix (Iamb)";
-          cmd = "foot -e iamb";
+          cmd = "${footclient} -e iamb";
         }
-      ])
+      ]
+      + "'"
     )
     (
-      "Super S spawn "
-      + lib.getExe (mkMenu [
+      "Super S spawn '"
+      + mkMenu "system" [
         {
           key = "d";
           desc = "Shutdown";
@@ -80,59 +73,58 @@ in
         {
           key = "t";
           desc = "Bottom";
-          cmd = "foot -e btm";
+          cmd = "${footclient} -e btm";
         }
         {
           key = "v";
           desc = "Volume";
-          cmd = "foot pulsemixer";
+          cmd = "${footclient} -e pulsemixer";
         }
-      ])
+      ]
+      + "'"
     )
     (
-      "Super M spawn "
-      + lib.getExe (mkMenu [
+      "Super M spawn '"
+      + mkMenu "modes" [
         {
           key = "t";
           desc = "Terminal Mode";
           cmd = "bash ${config.home.homeDirectory}/nix/assets/scripts/terminal.sh";
         }
-        {
-          key = "v";
-          desc = "Volume";
-          cmd = "foot pulsemixer";
-        }
-      ])
+      ]
+      + "'"
     )
     (
-      "Super G spawn "
-      + lib.getExe (mkMenu [
+      "Super G spawn '"
+      + mkMenu "games" [
         {
           key = "f";
           desc = "Factorio";
           cmd = "lutris lutris:rungameid/4";
         }
-      ])
+      ]
+      + "'"
     )
     (
-      "Super N spawn "
-      + lib.getExe (mkMenu [
+      "Super N spawn '"
+      + mkMenu "nix" [
         {
           key = "t";
           desc = "Test";
-          cmd = "foot -e nix flake check ${config.home.homeDirectory}/nix";
+          cmd = "${footclient} -e nix flake check ${config.home.homeDirectory}/nix";
         }
         {
           key = "r";
           desc = "Rebuild";
-          cmd = "foot -e bash -c 'nh os switch ${config.home.homeDirectory}/nix -H s145 && nh home switch ${config.home.homeDirectory}/nix -c parrvx@s145'";
+          cmd = "${footclient} -e bash -c 'nh os switch ${config.home.homeDirectory}/nix -H s145 && nh home switch ${config.home.homeDirectory}/nix -c parrvx@s145'";
         }
         {
           key = "c";
           desc = "Clean";
-          cmd = "foot -e bash -c 'rm -rf ${config.home.homeDirectory}/.local/share/Trash/files/* ${config.home.homeDirectory}/.local/share/Trash/info/* && nh clean all'";
+          cmd = "${footclient} -e bash -c 'rm -rf ${config.home.homeDirectory}/.local/share/Trash/files/* ${config.home.homeDirectory}/.local/share/Trash/info/* && nh clean all'";
         }
-      ])
+      ]
+      + "'"
     )
   ];
 }
