@@ -1,28 +1,24 @@
 {
   pkgs ? import <nixpkgs> { },
-  myPkgs ? { },
+  ...
 }:
 pkgs.mkShell {
-  # Pacotes disponíveis apenas dentro do nix develop
-  packages =
-    (builtins.attrValues myPkgs)
-    ++ (with pkgs; [
-      nixfmt
-      curl
-      yazi
-      lazygit
-      carapace
-      zoxide
-      fzf
-    ]);
+  packages = with pkgs; [
+    nixfmt
+    curl
+    yazi
+    lazygit
+    carapace
+    zoxide
+    fzf
+  ];
 
-  # Inicialização do shell (substitui programs.bash e integrações do Home Manager)
   shellHook = ''
     export EDITOR="hx"
     export VISUAL="hx"
     export NH_FLAKE="$HOME/nix"
     export FLAKE="$HOME/nix"
-    # Aliases
+
     alias l="ls -la"
     alias lg="lazygit"
     alias ..="cd .."
@@ -31,7 +27,6 @@ pkgs.mkShell {
     alias nfmt="cd ~/nix && nix fmt && nix flake check && git add ."
     alias z="zoxide"
 
-    # Função yazi (y)
     function y() {
       local tmp cwd
       tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
@@ -41,7 +36,6 @@ pkgs.mkShell {
       command rm -f -- "$tmp"
     }
 
-    # Integrações que o Home Manager fazia automaticamente
     eval "$(zoxide init bash)"
     eval "$(carapace _carapace bash)"
     eval "$(fzf --bash)"

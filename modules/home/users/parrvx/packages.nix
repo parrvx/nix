@@ -1,8 +1,11 @@
 { pkgs, myPkgs, ... }:
 {
-  programs.home-manager.enable = true;
-
-  home.packages = with pkgs; [
-    chromium
-  ];
+  home.packages =
+    (builtins.attrValues myPkgs)
+    ++ (with pkgs; [
+      iamb
+      chromium
+      firefox
+      btop
+    ]);
 }

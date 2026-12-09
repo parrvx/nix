@@ -1,7 +1,10 @@
-{ pkgs, ... }:
+{ pkgs, myPkgs, ... }:
 {
   imports = [
     ../home/wm/river/system.nix
+    ./pentest.nix
+    ./fpv.nix
+    ./autologin.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
@@ -10,19 +13,17 @@
 
   services.pipewire = {
     enable = true;
-    alsa.enable = true;
     pulse.enable = true;
   };
 
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
-    enableBashIntegration = true;
   };
 
   environment.systemPackages = with pkgs; [
     libnotify
     nh
-    bottom
+    myPkgs.mytmux
   ];
 }

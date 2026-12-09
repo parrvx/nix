@@ -83,8 +83,6 @@ let
               markdown-oxide
               nil
               pyright
-              rust-analyzer
-              bash-language-server
             ]
           )
         }

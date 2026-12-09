@@ -18,7 +18,10 @@
     }:
     let
       system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfree = true;
+      };
       myPkgs = import ./modules/packages { inherit pkgs; };
     in
     {
@@ -31,6 +34,12 @@
           inherit pkgs myPkgs;
         };
         python = import ./modules/shell/python.nix {
+          inherit pkgs myPkgs;
+        };
+        rust = import ./modules/shell/rust.nix {
+          inherit pkgs myPkgs;
+        };
+        pentest = import ./modules/shell/pentest.nix {
           inherit pkgs myPkgs;
         };
       };

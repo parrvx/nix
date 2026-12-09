@@ -12,8 +12,6 @@
 {
   imports = [
     ../../system/extra.nix
-    ../../system/autologin.nix
-    ../../system/fpv.nix
     ./hardware-configuration.nix
   ];
 
