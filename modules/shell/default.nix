@@ -3,7 +3,7 @@ let
   shellInit = pkgs.runCommand "devshell-init.sh" { } ''
     ${pkgs.zoxide}/bin/zoxide init bash > $out
     ${pkgs.carapace}/bin/carapace _carapace bash >> $out
-    ${pkgs.fzf}/bin/fzf --bash >> $out
+    ${pkgs.skim}/bin/sk --shell bash --shell-bindings >> $out
   '';
 in
 pkgs.mkShell {
@@ -11,10 +11,11 @@ pkgs.mkShell {
     nixfmt
     curl
     yazi
-    lazygit
+    gitui
+    delta
+    skim
     carapace
     zoxide
-    fzf
   ];
 
   shellHook = ''
@@ -22,7 +23,8 @@ pkgs.mkShell {
     export VISUAL="hx"
 
     alias l="ls -la"
-    alias lg="lazygit"
+    alias lg="gitui"
+    alias fzf="sk"
     alias ..="cd .."
     alias ...="cd ../.."
     alias rb="nh os switch && nh home switch"

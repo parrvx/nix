@@ -9,19 +9,19 @@ let
   tmuxToolsPath = lib.makeBinPath (
     with pkgs;
     [
-      fzf
+      skim
       fd
       bat
       ripgrep
       zoxide
-      wl-clipboard
+      wl-clipboard-rs
       gawk
     ]
   );
 
-  # Pre-generate shell integration scripts in the Nix Store to avoid subshell overhead per pane
-  fzfInit = pkgs.runCommand "fzf-bash-init.sh" { } ''
-    ${pkgs.fzf}/bin/fzf --bash > $out
+  # Pre-generate shell integration scripts (completion + Ctrl-T/Ctrl-R/Alt-C bindings) in the Nix Store
+  skimInit = pkgs.runCommand "skim-bash-init.sh" { } ''
+    ${pkgs.skim}/bin/sk --shell bash --shell-bindings > $out
   '';
 
   zoxideInit = pkgs.runCommand "zoxide-bash-init.sh" { } ''
@@ -37,28 +37,31 @@ let
     # Prepend wrapper tools AFTER sourcing bashrc files so PATH is never overwritten
     export PATH="${tmuxToolsPath}:$PATH"
 
-    # Matrix theme (#13f507) and rich previews for FZF
-    export FZF_DEFAULT_OPTS=" \
+    # Matrix theme (#13f507) and rich previews for Skim (sk)
+    export SKIM_DEFAULT_OPTIONS=" \
       --height 45% --layout=reverse --border rounded \
       --color=bg+:#1c1b22,bg:#000000,spinner:#13f507,hl:#13f507 \
       --color=fg:#ffffff,header:#13f507,info:#13f507,pointer:#13f507 \
       --color=marker:#13f507,fg+:#ffffff,prompt:#13f507,hl+:#13f507"
 
     # File search (Ctrl+T) using fd + preview with bat
-    export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow --exclude .git"
-    export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-    export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always --line-range :300 {} 2>/dev/null || cat {}'"
+    export SKIM_DEFAULT_COMMAND="fd --type f --hidden --follow --exclude .git"
+    export SKIM_CTRL_T_COMMAND="$SKIM_DEFAULT_COMMAND"
+    export SKIM_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always --line-range :300 {} 2>/dev/null || cat {}'"
 
     # Directory search (Alt+C) using fd + directory listing preview
-    export FZF_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
-    export FZF_ALT_C_OPTS="--preview 'ls -la --color=always {}'"
+    export SKIM_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
+    export SKIM_ALT_C_OPTS="--preview 'ls -la --color=always {}'"
 
     # History search (Ctrl+R)
-    export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window down:3:hidden:wrap --bind '?:toggle-preview'"
+    export SKIM_CTRL_R_OPTS="--preview 'echo {}' --preview-window down:3:hidden:wrap --bind '?:toggle-preview'"
 
-    # Load pre-compiled fzf keybindings and zoxide initialization
-    source ${fzfInit}
+    # Load pre-compiled skim keybindings and zoxide initialization
+    source ${skimInit}
     source ${zoxideInit}
+
+    # Compatibility alias for scripts/muscle memory calling fzf
+    alias fzf="sk"
 
     # Everyday aliases
     alias l="ls -la --color=auto"
@@ -66,10 +69,10 @@ let
     alias ...="cd ../.."
   '';
 
-  # 2. FZF session/window switcher script inside Tmux (Prefix + f)
-  tmuxSessionizer = pkgs.writeShellScriptBin "tmux-fzf-switch" ''
+  # 2. Skim session/window switcher script inside Tmux (Prefix + f)
+  tmuxSessionizer = pkgs.writeShellScriptBin "tmux-sk-switch" ''
     TARGET=$(tmux list-windows -a -F "#{session_name}:#{window_index} - #{window_name} (#{pane_current_path})" \
-      | fzf --reverse --border rounded --prompt="  Tmux Switch: " \
+      | sk --reverse --border rounded --prompt="  Tmux Switch: " \
       | awk '{print $1}')
     if [ -n "$TARGET" ]; then
       tmux switch-client -t "$TARGET"
@@ -119,10 +122,10 @@ let
     bind k select-pane -U
     bind l select-pane -R
 
-    # Quick session/window switcher with FZF (Prefix + f)
-    bind f display-popup -E -w 70% -h 50% "${tmuxSessionizer}/bin/tmux-fzf-switch"
+    # Quick session/window switcher with Skim (Prefix + f)
+    bind f display-popup -E -w 70% -h 50% "${tmuxSessionizer}/bin/tmux-sk-switch"
 
-    # Vi-style copy mode integrated with Wayland clipboard (wl-copy)
+    # Vi-style copy mode integrated with Wayland clipboard (wl-copy from wl-clipboard-rs)
     bind -T copy-mode-vi v send-keys -X begin-selection
     bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "wl-copy"
   '';
@@ -141,7 +144,7 @@ let
 in
 tmuxWithConfig.overrideAttrs (oa: {
   meta = (oa.meta or { }) // {
-    description = "Customized Tmux terminal multiplexer with FZF integration";
+    description = "Customized Tmux terminal multiplexer with Skim integration";
     mainProgram = "tmux";
   };
 })
